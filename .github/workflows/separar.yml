@@ -1,0 +1,161 @@
+name: Separar web
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  separar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Montar o repositorio
+        run: |
+          set -e
+          T="${T:-.}"
+          O="${O:-/tmp/orig}"
+          [ -d "$O" ] || git clone --depth 1 --branch feature/testes-camada-web https://github.com/arthurfpsantos/nutriplan "$O"
+          mkdir -p "$T/src" "$T/tests/NutriPlan.Web.Tests"
+          cp -r "$O/src/NutriPlan.Web" "$T/src/"
+          cp "$O/.editorconfig" "$O/.gitignore" "$O/Dockerfile" "$T/"
+          cp "$O/tests/NutriPlan.Tests/WebLayerTests.cs" "$O/tests/NutriPlan.Tests/PageModelsTests.cs" "$T/tests/NutriPlan.Web.Tests/"
+          cat > "$T/README.md" <<'ZZEOF'
+          # NutriPlan Web
+
+          Site do **NutriPlan** (ASP.NET Core Razor Pages, .NET 10): telas, banco SQLite e consulta à API Open Food Facts.
+          As regras de negócio ficam no repositório **nutriplan-backend**, incluído aqui como submódulo na pasta `backend/`.
+
+          Trabalho A3 – Garantia da Qualidade de Software (GQS) · Prof. Daniel Henrique Matos de Paiva.
+          **ODS 3 – Saúde e Bem-Estar** (secundária: ODS 2 – Fome Zero).
+
+          ## Equipe
+
+          | Nome | RA |
+          |------|----|
+          | Arthur Felipe Pereira dos Santos | 325131390 |
+          | Matheus Moreira Lopes | 325128108 |
+          | Gabriel Ribeiro de Oliveira | 325127609 |
+          | Claudio Camilo Junior | 325131687 |
+          | Luiz Felipe Chaves Vaz | 326215812 |
+          | Claudio Camilo | 325131832 |
+
+          Os nomes e RAs exibidos no site ficam em `src/NutriPlan.Web/appsettings.json` (seção `Team`).
+
+          ## Como baixar
+
+          O backend vem como submódulo, então clone com `--recurse-submodules`:
+
+          ```bash
+          git clone --recurse-submodules https://github.com/arthurfpsantos/nutriplan-web
+          ```
+
+          Se já clonou sem isso: `git submodule update --init --recursive`.
+          Para trazer uma versão nova do backend: `git submodule update --remote backend` e faça commit da mudança.
+
+          ## Como rodar
+
+          Requisito: [.NET SDK 10](https://dotnet.microsoft.com/download).
+
+          ```bash
+          dotnet run --project src/NutriPlan.Web
+          ```
+
+          Abra http://localhost:5000 (ou a porta exibida no terminal). O banco SQLite é criado sozinho em
+          `src/NutriPlan.Web/App_Data/nutriplan.db`.
+
+          ## Testes
+
+          ```bash
+          dotnet test
+          ```
+
+          ## Estrutura
+
+          ```
+          nutriplan-web/
+          ├── backend/                       # submódulo -> nutriplan-backend (regras de negócio)
+          ├── src/NutriPlan.Web/
+          │   ├── Pages/                     # telas Razor (.cshtml) e seus PageModels (.cshtml.cs)
+          │   ├── wwwroot/css/site.css       # estilos
+          │   ├── Data/                      # SQLite: perfis e alimentos
+          │   ├── Services/                  # cliente Open Food Facts e progresso semanal
+          │   └── Program.cs                 # configuração do site
+          ├── tests/NutriPlan.Web.Tests/     # xUnit (páginas, UiText, banco e serviços)
+          ├── Dockerfile                     # deploy no Render
+          └── .github/workflows/ci.yml       # restore, dotnet format, build e testes
+          ```
+
+          > Ferramenta educacional. Não substitui a orientação de um nutricionista ou médico.
+          ZZEOF
+          cat > "$T/NutriPlan.Web.slnx" <<'ZZEOF'
+          <Solution>
+            <Folder Name="/backend/">
+              <Project Path="backend/src/NutriPlan.Core/NutriPlan.Core.csproj" />
+            </Folder>
+            <Folder Name="/src/">
+              <Project Path="src/NutriPlan.Web/NutriPlan.Web.csproj" />
+            </Folder>
+            <Folder Name="/tests/">
+              <Project Path="tests/NutriPlan.Web.Tests/NutriPlan.Web.Tests.csproj" />
+            </Folder>
+          </Solution>
+          ZZEOF
+          cat > "$T/src/NutriPlan.Web/NutriPlan.Web.csproj" <<'ZZEOF'
+          <Project Sdk="Microsoft.NET.Sdk.Web">
+
+            <ItemGroup>
+              <ProjectReference Include="..\..\backend\src\NutriPlan.Core\NutriPlan.Core.csproj" />
+            </ItemGroup>
+
+            <ItemGroup>
+              <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />
+            </ItemGroup>
+
+            <PropertyGroup>
+              <TargetFramework>net10.0</TargetFramework>
+              <Nullable>enable</Nullable>
+              <ImplicitUsings>enable</ImplicitUsings>
+            </PropertyGroup>
+
+          </Project>
+          ZZEOF
+          cat > "$T/tests/NutriPlan.Web.Tests/NutriPlan.Web.Tests.csproj" <<'ZZEOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+
+            <PropertyGroup>
+              <TargetFramework>net10.0</TargetFramework>
+              <ImplicitUsings>enable</ImplicitUsings>
+              <Nullable>enable</Nullable>
+              <IsPackable>false</IsPackable>
+            </PropertyGroup>
+
+            <ItemGroup>
+              <PackageReference Include="coverlet.collector" Version="6.0.4" />
+              <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+              <PackageReference Include="xunit" Version="2.9.3" />
+              <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+            </ItemGroup>
+
+            <ItemGroup>
+              <Using Include="Xunit" />
+            </ItemGroup>
+
+            <ItemGroup>
+              <ProjectReference Include="..\..\backend\src\NutriPlan.Core\NutriPlan.Core.csproj" />
+              <ProjectReference Include="..\..\src\NutriPlan.Web\NutriPlan.Web.csproj" />
+            </ItemGroup>
+
+          </Project>
+          ZZEOF
+          git submodule add https://github.com/arthurfpsantos/nutriplan-backend.git backend
+
+      - name: Commit e push
+        run: |
+          git config user.name "arthurfpsantos"
+          git config user.email "arthurfpsantos@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: cria repositorio separado do NutriPlan"
+          git push
