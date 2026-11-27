@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/backend/">
+    <Project Path="backend/src/NutriPlan.Core/NutriPlan.Core.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/NutriPlan.Web/NutriPlan.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NutriPlan.Web.Tests/NutriPlan.Web.Tests.csproj" />
+  </Folder>
+</Solution>
